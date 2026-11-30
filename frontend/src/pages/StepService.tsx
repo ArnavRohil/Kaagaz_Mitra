@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n";
 import { useEffect, useMemo, useState } from "react";
 import {
   BookUser,
@@ -12,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { listServices } from "@/lib/api";
+import { PERSONAS } from "@/mock";
 import type { ServiceRule } from "@/types/api";
 
 /**
@@ -22,15 +24,11 @@ import type { ServiceRule } from "@/types/api";
  * whose `service` matches the card id. Services returned by the API that are
  * not in the catalog are shown as extra cards using their API-provided name.
  *
- * Demo mode keeps `passport_reissue` always available so the offline persona
- * demo works, and a fetch failure degrades gracefully (all cards "Coming soon"
- * except the demo service) instead of blocking the flow.
+ * Sample mode (VITE_USE_MOCK=1 or a demo persona loaded) makes NO backend
+ * request: the services of the fictional demo personas are offered locally.
+ * In live mode only services returned by the API are selectable, and a fetch
+ * failure degrades gracefully (all cards "Coming soon") with a gentle note.
  */
-
-// When true, the passport reissue card stays selectable even if the backend
-// is unreachable, so the persona demo never gets stuck on Step 1.
-const DEMO_MODE = true;
-const DEMO_ALWAYS_AVAILABLE = "passport_reissue";
 
 interface CatalogEntry {
   id: string;
@@ -97,21 +95,34 @@ interface CardModel {
 
 interface StepServiceProps {
   selected: string | null;
+  /** Sample mode: no backend request; persona services are offered locally. */
+  sampleMode: boolean;
   onSelect: (serviceId: string) => void;
   onBack: () => void;
   onContinue: () => void;
 }
 
-function StepService({ selected, onSelect, onBack, onContinue }: StepServiceProps) {
-  const [loadState, setLoadState] = useState<LoadState>("loading");
+/** Services used by the fictional demo personas (local sample data only). */
+const SAMPLE_SERVICES = Array.from(new Set(PERSONAS.map((p) => p.service_id)));
+
+function StepService({ selected, sampleMode, onSelect, onBack, onContinue }: StepServiceProps) {
+  const { t } = useI18n();
+  const [loadState, setLoadState] = useState<LoadState>(sampleMode ? "ready" : "loading");
   const [apiServices, setApiServices] = useState<string[]>([]);
 
   useEffect(() => {
+    if (sampleMode) {
+      setApiServices(SAMPLE_SERVICES);
+      setLoadState("ready");
+      return;
+    }
     let active = true;
+    setLoadState("loading");
     listServices()
       .then((rules: ServiceRule[]) => {
         if (!active) return;
-        setApiServices(rules.map((rule) => rule.service));
+        // One card per service: the rulebook has several rules per service.
+        setApiServices(Array.from(new Set(rules.map((rule) => rule.service))));
         setLoadState("ready");
       })
       .catch(() => {
@@ -122,7 +133,7 @@ function StepService({ selected, onSelect, onBack, onContinue }: StepServiceProp
     return () => {
       active = false;
     };
-  }, []);
+  }, [sampleMode]);
 
   // Build the ordered list of cards: catalog entries first, then any extra
   // services the API returned that are not already represented.
@@ -134,9 +145,7 @@ function StepService({ selected, onSelect, onBack, onContinue }: StepServiceProp
       label: entry.label,
       description: entry.description,
       icon: entry.icon,
-      available:
-        availableSet.has(entry.id) ||
-        (DEMO_MODE && entry.id === DEMO_ALWAYS_AVAILABLE),
+      available: availableSet.has(entry.id),
     }));
 
     const catalogIds = new Set(CATALOG.map((entry) => entry.id));
@@ -156,7 +165,7 @@ function StepService({ selected, onSelect, onBack, onContinue }: StepServiceProp
 
   const reachabilityNote =
     loadState === "error"
-      ? "We can't reach the server right now. You can still continue with the demo option."
+      ? "We can't reach the server right now. Please try again later, or turn on Demo to try a sample person."
       : null;
 
   return (
@@ -166,12 +175,10 @@ function StepService({ selected, onSelect, onBack, onContinue }: StepServiceProp
           id="step-service-heading"
           className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
         >
-          What do you need help with?
+          {t("What do you need help with?")}
         </h2>
         <p className="text-base text-muted-foreground">
-          Pick the service you are applying for. We'll check your documents
-          against its rules.
-        </p>
+          {t("Pick the service you are applying for. We'll check your documents against its rules.")}</p>
       </header>
 
       {reachabilityNote && (
@@ -179,13 +186,13 @@ function StepService({ selected, onSelect, onBack, onContinue }: StepServiceProp
           role="status"
           className="rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground"
         >
-          {reachabilityNote}
+          {t(reachabilityNote)}
         </p>
       )}
 
       <ul
         role="radiogroup"
-        aria-label="Available services"
+        aria-label={t("Available services")}
         className="grid grid-cols-1 gap-4 sm:grid-cols-2"
       >
         {cards.map((card) => {
@@ -222,23 +229,23 @@ function StepService({ selected, onSelect, onBack, onContinue }: StepServiceProp
 
                 <span className="flex w-full items-center justify-between gap-2">
                   <span className="text-lg font-semibold text-foreground">
-                    {card.label}
+                    {t(card.label)}
                   </span>
                   {isSelected && (
                     <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
                       <Check className="size-4" aria-hidden="true" />
-                      <span className="sr-only">Selected</span>
+                      <span className="sr-only">{t("Selected")}</span>
                     </span>
                   )}
                 </span>
 
                 <span className="text-sm text-muted-foreground">
-                  {card.description}
+                  {t(card.description)}
                 </span>
 
                 {!card.available && (
                   <span className="absolute right-4 top-4 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                    Coming soon
+                    {t("Coming soon")}
                   </span>
                 )}
               </button>
@@ -249,7 +256,7 @@ function StepService({ selected, onSelect, onBack, onContinue }: StepServiceProp
 
       <div className="mt-2 flex items-center justify-between gap-4">
         <Button type="button" variant="outline" size="lg" onClick={onBack} disabled>
-          Back
+          {t("Back")}
         </Button>
         <Button
           type="button"
@@ -257,7 +264,7 @@ function StepService({ selected, onSelect, onBack, onContinue }: StepServiceProp
           onClick={onContinue}
           disabled={!selected}
         >
-          Continue
+          {t("Continue")}
         </Button>
       </div>
     </section>

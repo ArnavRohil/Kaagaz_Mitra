@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n";
 import { useState } from "react";
 import { ArrowLeft, Check, MoveRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -53,6 +54,7 @@ function StepSituation({
   onBack,
   onContinue,
 }: StepSituationProps) {
+  const { t } = useI18n();
   // index 0..2 = question screens, 3 = summary screen.
   const [index, setIndex] = useState(0);
   const isSummary = index >= QUESTIONS.length;
@@ -86,10 +88,10 @@ function StepSituation({
           id="step-situation-heading"
           className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
         >
-          Your situation
+          {t("Your situation")}
         </h2>
         <p className="text-base text-muted-foreground">
-          A few quick yes / no questions help us know what to look for.
+          {t("A few quick yes / no questions help us know what to look for.")}
         </p>
       </header>
 
@@ -97,7 +99,7 @@ function StepSituation({
         <div className="flex flex-col gap-6">
           <div className="rounded-xl border-2 border-border bg-card p-6">
             <h3 className="text-lg font-semibold text-foreground">
-              We'll check for:
+              {t("We'll check for:")}
             </h3>
             {selectedSummaries.length > 0 ? (
               <ul className="mt-3 space-y-2">
@@ -110,15 +112,13 @@ function StepSituation({
                       className="mt-0.5 size-5 shrink-0 text-primary"
                       aria-hidden="true"
                     />
-                    <span className="capitalize">{summary}</span>
+                    <span className="capitalize">{t(summary)}</span>
                   </li>
                 ))}
               </ul>
             ) : (
               <p className="mt-3 text-base text-muted-foreground">
-                Nothing extra right now — we'll still compare the details on
-                your documents.
-              </p>
+                {t("Nothing extra right now — we'll still compare the details on your documents.")}</p>
             )}
           </div>
 
@@ -130,10 +130,10 @@ function StepSituation({
               onClick={() => setIndex(QUESTIONS.length - 1)}
             >
               <ArrowLeft className="size-4" aria-hidden="true" />
-              Back
+              {t("Back")}
             </Button>
             <Button type="button" size="lg" onClick={onContinue}>
-              Continue
+              {t("Continue")}
               <MoveRight className="size-4" aria-hidden="true" />
             </Button>
           </div>
@@ -144,7 +144,7 @@ function StepSituation({
             aria-live="polite"
             className="rounded-xl border-2 border-border bg-card p-6 text-xl font-semibold text-foreground"
           >
-            {question.prompt}
+            {t(question.prompt)}
           </p>
 
           <div className="grid grid-cols-2 gap-4">
@@ -156,7 +156,7 @@ function StepSituation({
                 "hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               )}
             >
-              Yes
+              {t("Yes")}
             </button>
             <button
               type="button"
@@ -166,18 +166,18 @@ function StepSituation({
                 "hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               )}
             >
-              No
+              {t("No")}
             </button>
           </div>
 
           <p className="text-sm text-muted-foreground" role="status">
-            Question {index + 1} of {QUESTIONS.length}
+            {t("Question {n} of {total}", { n: index + 1, total: QUESTIONS.length })}
           </p>
 
           <div className="flex items-center justify-start">
             <Button type="button" variant="outline" size="lg" onClick={handleBack}>
               <ArrowLeft className="size-4" aria-hidden="true" />
-              Back
+              {t("Back")}
             </Button>
           </div>
         </div>

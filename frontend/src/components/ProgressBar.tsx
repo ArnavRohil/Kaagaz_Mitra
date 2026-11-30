@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 interface ProgressBarProps {
@@ -13,6 +14,7 @@ interface ProgressBarProps {
  * Announces "Step X of Y" via text plus an ARIA progressbar for the fill level.
  */
 function ProgressBar({ current, total = 5, className }: ProgressBarProps) {
+  const { t } = useI18n();
   const safeTotal = total > 0 ? total : 1;
   const clampedCurrent = Math.min(Math.max(current, 1), safeTotal);
   const percent = Math.round((clampedCurrent / safeTotal) * 100);
@@ -21,7 +23,7 @@ function ProgressBar({ current, total = 5, className }: ProgressBarProps) {
     <div className={cn("w-full", className)} data-slot="progress-bar">
       <div className="mb-2 flex items-baseline justify-between">
         <span className="text-sm font-semibold text-foreground">
-          Step {clampedCurrent} of {safeTotal}
+          {t("Step {n} of {total}", { n: clampedCurrent, total: safeTotal })}
         </span>
         <span className="text-xs font-medium text-muted-foreground">
           {percent}%
@@ -32,7 +34,7 @@ function ProgressBar({ current, total = 5, className }: ProgressBarProps) {
         aria-valuenow={clampedCurrent}
         aria-valuemin={1}
         aria-valuemax={safeTotal}
-        aria-label={`Step ${clampedCurrent} of ${safeTotal}`}
+        aria-label={t("Step {n} of {total}", { n: clampedCurrent, total: safeTotal })}
         className="h-2.5 w-full overflow-hidden rounded-full bg-muted"
       >
         <div

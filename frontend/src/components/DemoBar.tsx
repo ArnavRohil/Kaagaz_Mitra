@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PERSONAS, type PersonaId } from "@/mock";
@@ -9,6 +10,7 @@ interface DemoSwitchProps {
 
 /** Small "Demo" toggle for the top bar. */
 function DemoSwitch({ on, onToggle }: DemoSwitchProps) {
+  const { t } = useI18n();
   return (
     <button
       type="button"
@@ -16,11 +18,11 @@ function DemoSwitch({ on, onToggle }: DemoSwitchProps) {
       aria-checked={on}
       onClick={() => onToggle(!on)}
       className={cn(
-        "inline-flex items-center gap-2 rounded-full px-1 py-1 text-sm font-medium text-muted-foreground",
+        "inline-flex min-h-11 items-center gap-2 rounded-full px-1 py-1 text-sm font-medium text-muted-foreground",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
       )}
     >
-      Demo
+      {t("Demo")}
       <span
         aria-hidden="true"
         className={cn(
@@ -46,13 +48,14 @@ interface PersonaButtonsProps {
 
 /** "Load Anita" / "Load Rahim" / "Load Ramesh": jump to Review with mock data. */
 function PersonaButtons({ activePersona, onLoad }: PersonaButtonsProps) {
+  const { t } = useI18n();
   return (
     <div
       role="group"
-      aria-label="Demo personas"
+      aria-label={t("Demo personas")}
       className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border bg-card p-3"
     >
-      <span className="text-sm text-muted-foreground">Try a sample person:</span>
+      <span className="text-sm text-muted-foreground">{t("Try a sample person:")}</span>
       {PERSONAS.map((persona) => (
         <Button
           key={persona.id}
@@ -61,7 +64,7 @@ function PersonaButtons({ activePersona, onLoad }: PersonaButtonsProps) {
           variant={activePersona === persona.id ? "default" : "outline"}
           onClick={() => onLoad(persona.id)}
         >
-          Load {persona.label}
+          {t("Load")} {persona.label}
         </Button>
       ))}
     </div>

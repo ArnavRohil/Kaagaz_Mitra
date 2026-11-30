@@ -2,8 +2,10 @@
 // (backend/app/schemas.py) does not provide yet lives in THIS file, so each one
 // can be deleted in a single place once the backend catches up.
 //
-//   1. needsChecking()      -> replace with ExtractedField.needs_confirmation
-//   2. getTransliteration() -> replace with a dedicated transliteration field
+//   1. needsChecking()      -> prefers ExtractedField.needs_confirmation when
+//                              sent (origin/feat/backend); heuristic otherwise
+//   2. getTransliteration() -> prefers ExtractedField.transliterated_value when
+//                              sent (origin/feat/backend); heuristic otherwise
 //   3. REVIEW_FIELDS        -> replace once field names are a shared enum
 //   4. applyFieldEdit()     -> drop once the backend re-normalises user edits
 
@@ -16,8 +18,13 @@ import type { Document, ExtractedField } from "@/types/api";
 /** Below this confidence estimate we ask the user to look at the field. */
 export const LOW_CONFIDENCE_THRESHOLD = 0.7;
 
-/** True when the user should double-check a field (confidence null or < 0.7). */
+/**
+ * True when the user should double-check a field. Uses the backend's
+ * `needs_confirmation` when it is sent (origin/feat/backend); otherwise falls
+ * back to the heuristic: confidence null or < 0.7.
+ */
 export function needsChecking(field: ExtractedField): boolean {
+  if (typeof field.needs_confirmation === "boolean") return field.needs_confirmation;
   return field.confidence === null || field.confidence < LOW_CONFIDENCE_THRESHOLD;
 }
 
@@ -34,15 +41,29 @@ export function isLatinScript(value: string): boolean {
   return letters.every((letter) => LATIN_LETTER.test(letter));
 }
 
+/** True when the backend sent the explicit `transliterated_value` key. */
+function hasExplicitTransliteration(field: ExtractedField): boolean {
+  return field.transliterated_value !== undefined;
+}
+
 /**
- * The Latin reading of a non-Latin value, or null. Uses normalized_value when
- * it differs from raw_value and raw_value is not Latin script.
+ * The Latin reading of a non-Latin value, or null. Uses the backend's
+ * `transliterated_value` when that key is present (origin/feat/backend);
+ * otherwise uses normalized_value when it differs from a non-Latin raw_value.
  */
 export function getTransliteration(field: ExtractedField): string | null {
+  if (hasExplicitTransliteration(field)) {
+    return field.transliterated_value?.trim() || null;
+  }
   const normalized = field.normalized_value.trim();
   if (!normalized || normalized === field.raw_value.trim()) return null;
   if (isLatinScript(field.raw_value)) return null;
   return normalized;
+}
+
+/** True when the Review step should offer an "In English letters" input. */
+export function showsTransliteration(field: ExtractedField): boolean {
+  return !isLatinScript(field.raw_value) || getTransliteration(field) !== null;
 }
 
 // ---------------------------------------------------------------------------
@@ -50,6 +71,7 @@ export function getTransliteration(field: ExtractedField): string | null {
 // ---------------------------------------------------------------------------
 
 export type ReviewFieldKey =
+  | "other"
   | "name"
   | "dob"
   | "father_name"
@@ -94,6 +116,21 @@ export function getReviewFields(doc: Document): ReviewFieldEntry[] {
   return entries;
 }
 
+/**
+ * Fields NOT covered by REVIEW_FIELDS (e.g. "aadhaar_number"), so that every
+ * extracted field stays visible and editable on Review.
+ */
+export function getOtherFields(doc: Document): ReviewFieldEntry[] {
+  const known = new Set(REVIEW_FIELDS.flatMap((spec) => spec.sourceNames));
+  const entries: ReviewFieldEntry[] = [];
+  doc.fields.forEach((field, index) => {
+    if (!known.has(field.name)) {
+      entries.push({ key: "other", label: fieldLabel(field.name), index, field });
+    }
+  });
+  return entries;
+}
+
 /** Friendly label for an API field name (e.g. "full_name" -> "Name"). */
 export function fieldLabel(fieldName: string): string {
   const spec = REVIEW_FIELDS.find((s) => s.sourceNames.includes(fieldName));
@@ -113,9 +150,23 @@ export function fieldLabel(fieldName: string): string {
  * normalized_value is kept so the transliteration is not lost.
  */
 export function applyFieldEdit(field: ExtractedField, value: string): ExtractedField {
+  // name, evidence, confidence, needs_confirmation and transliterated_value
+  // are carried over unchanged: we never rewrite the AI's estimate.
   return {
     ...field,
     raw_value: value,
     normalized_value: isLatinScript(value) ? value.trim() : field.normalized_value,
   };
+}
+
+/**
+ * Apply a user edit to the "In English letters" line. Writes the backend's
+ * `transliterated_value` when that key exists (origin/feat/backend shape);
+ * otherwise writes normalized_value, which is where B0 carries it.
+ */
+export function applyTransliterationEdit(field: ExtractedField, value: string): ExtractedField {
+  if (hasExplicitTransliteration(field)) {
+    return { ...field, transliterated_value: value.trim() ? value : null };
+  }
+  return { ...field, normalized_value: value };
 }

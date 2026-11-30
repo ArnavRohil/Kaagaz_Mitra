@@ -36,6 +36,16 @@ export interface ExtractedField {
   normalized_value: string;
   confidence: number | null;
   evidence: string;
+  /**
+   * PENDING MERGE of origin/feat/backend (schemas.py B1). Not in backend on
+   * main yet, hence optional. Latin transliteration of a non-Latin raw_value.
+   */
+  transliterated_value?: string | null;
+  /**
+   * PENDING MERGE of origin/feat/backend (schemas.py B1). Not in backend on
+   * main yet, hence optional. True when missing or confidence < 0.7.
+   */
+  needs_confirmation?: boolean;
 }
 
 export interface Document {
@@ -51,6 +61,11 @@ export interface Mismatch {
   values: Record<string, string>;
   status: MismatchStatus;
   explanation: string;
+  /**
+   * PENDING MERGE of origin/feat/backend (schemas.py B1). Not in backend on
+   * main yet, hence optional. Normalisation assumptions behind the status.
+   */
+  differences_explained?: string[];
 }
 
 export interface ServiceRule {
@@ -103,12 +118,23 @@ export interface CheckRequest {
   documents: Document[];
 }
 
+/**
+ * PENDING MERGE of origin/feat/backend (schemas.py B2). Non-sensitive timing
+ * of one processing step; never contains document contents.
+ */
+export interface TraceStep {
+  operation: string;
+  duration_ms: number;
+}
+
 export interface CheckResponse {
   mismatches: Mismatch[];
   readiness: ReadinessResult;
   correction_path: CorrectionStep[];
   correction_path_dot: string;
   sources: string[];
+  /** PENDING MERGE of origin/feat/backend. Optional until merged into main. */
+  trace?: TraceStep[];
 }
 
 // Response shape of the /api/health endpoint (not part of schemas.py).

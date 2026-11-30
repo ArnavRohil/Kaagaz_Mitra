@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n";
 import { CircleCheck, CircleHelp, CircleX, TriangleAlert, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { MismatchStatus } from "@/types/api";
@@ -26,7 +27,7 @@ const STYLES: Record<MismatchStatus, ChipStyle> = {
     className: "border-red-300 bg-red-50 text-red-800",
   },
   UNKNOWN: {
-    label: "Couldn't read",
+    label: "Couldn't verify",
     icon: CircleHelp,
     className: "border-gray-300 bg-gray-100 text-gray-700",
   },
@@ -39,6 +40,7 @@ interface StatusChipProps {
 
 /** Coloured pill describing how a field compared across documents. */
 function StatusChip({ status, className }: StatusChipProps) {
+  const { t } = useI18n();
   const style = STYLES[status] ?? STYLES.UNKNOWN;
   const Icon = style.icon;
   return (
@@ -51,7 +53,7 @@ function StatusChip({ status, className }: StatusChipProps) {
       )}
     >
       <Icon className="size-4" aria-hidden="true" />
-      {style.label}
+      {t(style.label)}
     </span>
   );
 }
