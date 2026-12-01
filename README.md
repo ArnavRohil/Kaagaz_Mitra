@@ -1,4 +1,16 @@
 # KaagazMitra
+## Live App
+
+Try KaagazMitra directly in your browser (no setup required):
+**https://optimistic-mindfulness-production-c15e8f1e.up.railway.app**
+
+### How to Try It
+1. **Quick Walkthrough (No Files Needed):** Turn on the **Demo** toggle in the top bar to test the full 5-step flow with sample data.
+2. **Live AI Mode (Real Vision & Translation):**
+   - Keep **Demo** turned **OFF**.
+   - Download the synthetic test documents from [`samples/synthetic/`](./samples/synthetic/) (e.g., `rahim_id.png`, `rahim_bank.png`, `rahim_marksheet.png`).
+   - Pick a service, tick the consent checkbox on Step 3, and upload the images.
+   - On Step 5, test live **Hindi translation**, the **Rejection Decoder** (using `rahim_rejection_sms.txt`), and **Download my action plan**.
 
 AI-powered document consistency and application-readiness assistant for Indian citizens.
 
