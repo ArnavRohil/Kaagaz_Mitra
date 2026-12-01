@@ -19,10 +19,16 @@ from typing import List, Optional
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from .extraction import extract_document as run_extraction
+from .language import decode_rejection as run_decode_rejection
+from .language import translate_text as run_translate_text
 from .matching import compare_documents
-from .readiness import check_readiness
+from .planner import build_correction_path, load_correction_rules
+from .readiness import check_readiness, list_all_service_rules
+from .report import generate_report as run_generate_report
 from .schemas import (
     CheckRequest,
     CheckResponse,
@@ -100,31 +106,36 @@ def health() -> dict:
 
 @app.get("/api/services", response_model=List[ServiceRule])
 def list_services() -> List[ServiceRule]:
-    """List the verified service rules (the rulebook)."""
-    return [ServiceRule.model_validate(item) for item in load_mock("services.json")]
+    """List the service rules (mock fixtures in mock mode; runtime rulebooks in live mode)."""
+    if USE_MOCK:
+        return [ServiceRule.model_validate(item) for item in load_mock("services.json")]
+    rules = list_all_service_rules()
+    return rules or [ServiceRule.model_validate(item) for item in load_mock("services.json")]
 
 
 @app.get("/api/services/{rule_id}", response_model=ServiceRule)
 def get_service(rule_id: str) -> ServiceRule:
     """Fetch a single service rule by id."""
-    for item in load_mock("services.json"):
-        if item["rule_id"] == rule_id:
-            return ServiceRule.model_validate(item)
+    for rule in list_services():
+        if rule.rule_id == rule_id:
+            return rule
     raise HTTPException(status_code=404, detail=f"Service rule not found: {rule_id}")
 
 
 @app.get("/api/correction-rules", response_model=List[CorrectionRule])
 def list_correction_rules() -> List[CorrectionRule]:
     """List the verified correction rules (how to fix mismatches)."""
-    return [CorrectionRule.model_validate(item) for item in load_mock("correction_rules.json")]
+    if USE_MOCK:
+        return [CorrectionRule.model_validate(item) for item in load_mock("correction_rules.json")]
+    return load_correction_rules()
 
 
 @app.get("/api/correction-rules/{rule_id}", response_model=CorrectionRule)
 def get_correction_rule(rule_id: str) -> CorrectionRule:
     """Fetch a single correction rule by id."""
-    for item in load_mock("correction_rules.json"):
-        if item["rule_id"] == rule_id:
-            return CorrectionRule.model_validate(item)
+    for rule in list_correction_rules():
+        if rule.rule_id == rule_id:
+            return rule
     raise HTTPException(status_code=404, detail=f"Correction rule not found: {rule_id}")
 
 
@@ -200,12 +211,17 @@ def check(request: CheckRequest) -> CheckResponse:
             mismatches=mismatches,
         )
 
+    with _Timer("plan_correction_path", trace):
+        correction_path, correction_path_dot, sources = build_correction_path(
+            mismatches=mismatches,
+        )
+
     return CheckResponse(
         mismatches=mismatches,
         readiness=readiness,
-        correction_path=[],
-        correction_path_dot="digraph correction_path {\n}\n",
-        sources=[],
+        correction_path=correction_path,
+        correction_path_dot=correction_path_dot,
+        sources=sources,
         trace=trace,
     )
 
@@ -233,7 +249,7 @@ def decode_rejection(request: DecodeRejectionRequest) -> DecodeRejectionResponse
                 "Ask the office whether a one-and-the-same affidavit is accepted.",
             ],
         )
-    raise HTTPException(status_code=501, detail="Live rejection decoding is not implemented yet.")
+    return run_decode_rejection(request)
 
 
 @app.post("/api/translate", response_model=TranslateResponse)
@@ -249,7 +265,7 @@ def translate(request: TranslateRequest) -> TranslateResponse:
             translated_text=f"[mock-{request.target_language}] {request.text}",
             target_language=request.target_language,
         )
-    raise HTTPException(status_code=501, detail="Live translation is not implemented yet.")
+    return run_translate_text(request)
 
 
 @app.post("/api/report", response_model=ReportResponse)
@@ -276,4 +292,29 @@ def report(request: ReportRequest) -> ReportResponse:
             ],
             next_steps=readiness.get("next_steps", []),
         )
-    raise HTTPException(status_code=501, detail="Live report generation is not implemented yet.")
+    return run_generate_report(request)
+
+
+# --------------------------------------------------------------------------- #
+# Single-service deployment: serve built frontend/dist when present
+# --------------------------------------------------------------------------- #
+FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
+
+if FRONTEND_DIST.is_dir():
+    assets_dir = FRONTEND_DIST / "assets"
+    if assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def serve_spa(full_path: str) -> FileResponse:
+        """Serve static files or index.html for client-side SPA routes."""
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not Found")
+        if full_path:
+            candidate = (FRONTEND_DIST / full_path).resolve()
+            if (
+                candidate.is_file()
+                and candidate.is_relative_to(FRONTEND_DIST.resolve())
+            ):
+                return FileResponse(candidate)
+        return FileResponse(FRONTEND_DIST / "index.html")

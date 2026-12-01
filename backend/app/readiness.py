@@ -68,6 +68,18 @@ def load_service_rules(service_id: str) -> List[ServiceRule]:
     return [ServiceRule.model_validate(item) for item in items]
 
 
+def list_all_service_rules() -> List[ServiceRule]:
+    """Load all service rules from ``RULEBOOK_DIR`` in deterministic order."""
+    if not RULEBOOK_DIR.exists():
+        return []
+    rules: List[ServiceRule] = []
+    for path in sorted(RULEBOOK_DIR.glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        items = data["rules"] if isinstance(data, dict) else data
+        rules.extend(ServiceRule.model_validate(item) for item in items)
+    return rules
+
+
 def _service_matches(rule: ServiceRule, service_id: str) -> bool:
     return rule.service == service_id
 
@@ -142,7 +154,7 @@ def _ai_classify_uncovered(
         from google import genai
         from google.genai import types
 
-        model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+        model = os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite"
         prompt = f"""
 You are classifying a document discrepancy against ONE verified official rule.
 Use ONLY the rule text below. Do not invent requirements. Do not use any

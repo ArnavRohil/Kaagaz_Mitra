@@ -1,0 +1,17 @@
+{
+  "service": "pm_kisan",
+  "version": "0.1.0",
+  "rules": [
+    {
+      "rule_id": "rule_pm_kisan_pending",
+      "service": "pm_kisan",
+      "topic": "document_consistency",
+      "conditions": {},
+      "requirement": "Confirm PM-KISAN Aadhaar eKYC, bank account seeding, and land record name-matching rules on the official portal.",
+      "source_urls": ["https://pmkisan.gov.in/"],
+      "last_verified": "2025-01-15",
+      "verification_status": "UNVERIFIED",
+      "source_conflict": false
+    }
+  ]
+}

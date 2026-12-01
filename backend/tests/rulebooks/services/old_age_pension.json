@@ -1,0 +1,50 @@
+{
+  "service": "old_age_pension",
+  "version": "test-1.0.0",
+  "note": "SYNTHETIC test-only rulebook. Not official government rules. Used only by B2 tests.",
+  "rules": [
+    {
+      "rule_id": "rule_name_consistency_verified",
+      "service": "old_age_pension",
+      "topic": "name_consistency",
+      "conditions": {
+        "fields": ["name", "full_name"],
+        "severity": "supporting_doc",
+        "life_events": ["marriage"],
+        "documents_required": ["marriage_certificate"]
+      },
+      "requirement": "A surname difference after marriage requires a supporting marriage certificate.",
+      "source_urls": ["https://example.gov/pension-name-consistency"],
+      "last_verified": "2025-01-15",
+      "verification_status": "VERIFIED",
+      "source_conflict": false
+    },
+    {
+      "rule_id": "rule_source_conflict_verified",
+      "service": "old_age_pension",
+      "topic": "age_proof",
+      "conditions": {
+        "conflict_note": "One official source accepts Aadhaar for age proof while another requires a school marksheet."
+      },
+      "requirement": "Applicant must provide verified proof of age.",
+      "source_urls": ["https://example.gov/pension-age-proof"],
+      "last_verified": "2025-01-15",
+      "verification_status": "VERIFIED",
+      "source_conflict": true
+    },
+    {
+      "rule_id": "rule_address_pending",
+      "service": "old_age_pension",
+      "topic": "address",
+      "conditions": {
+        "fields": ["address"],
+        "severity": "blocker"
+      },
+      "requirement": "Synthetic pending address rule; must never be applied.",
+      "source_urls": ["https://example.gov/pension-address-pending"],
+      "last_verified": "2025-01-15",
+      "verification_status": "UNVERIFIED",
+      "source_conflict": false
+    }
+  ]
+}

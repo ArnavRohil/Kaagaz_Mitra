@@ -47,7 +47,19 @@ _CACHE: "OrderedDict[str, Document]" = OrderedDict()
 
 def _get_model() -> str:
     """Return the Gemini model id from the environment (GEMINI_MODEL)."""
-    return os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    return os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite"
+
+
+def _infer_mime_type(filename: str) -> str:
+    """Infer an image/document MIME type from the uploaded filename."""
+    lower = filename.lower()
+    if lower.endswith(".png"):
+        return "image/png"
+    if lower.endswith(".webp"):
+        return "image/webp"
+    if lower.endswith(".pdf"):
+        return "application/pdf"
+    return "image/jpeg"
 
 
 def _image_hash(image_bytes: bytes) -> str:
@@ -250,7 +262,9 @@ def extract_document(
         from google.genai import types
 
         client = genai.Client(api_key=api_key)
-        image_part = types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg")
+        image_part = types.Part.from_bytes(
+            data=image_bytes, mime_type=_infer_mime_type(filename)
+        )
         response = client.models.generate_content(
             model=_get_model(),
             contents=[_build_prompt(resolved_type), image_part],

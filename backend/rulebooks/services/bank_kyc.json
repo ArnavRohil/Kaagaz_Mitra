@@ -1,0 +1,17 @@
+{
+  "service": "bank_kyc",
+  "version": "0.1.0",
+  "rules": [
+    {
+      "rule_id": "rule_bank_kyc_pending",
+      "service": "bank_kyc",
+      "topic": "document_consistency",
+      "conditions": {},
+      "requirement": "Confirm bank KYC document matching and supporting proof requirements with your bank branch or RBI KYC guidelines.",
+      "source_urls": ["https://www.rbi.org.in/"],
+      "last_verified": "2025-01-15",
+      "verification_status": "UNVERIFIED",
+      "source_conflict": false
+    }
+  ]
+}

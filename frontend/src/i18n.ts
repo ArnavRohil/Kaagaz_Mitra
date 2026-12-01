@@ -109,7 +109,6 @@ export const hindi = {
   "This is an interpretation, not the official rejection reason. Confirm with the issuing office before making changes.": "यह एक व्याख्या है, आधिकारिक अस्वीकृति का कारण नहीं। बदलाव करने से पहले कार्यालय से पुष्टि करें।",
   "The interpretation is unclear. Please ask the issuing office what this message means.": "अर्थ स्पष्ट नहीं है। कार्यालय से पूछें कि इस संदेश का क्या अर्थ है।",
   "Demo response — canned example, not an analysis of your message.": "डेमो उत्तर — तैयार उदाहरण, आपके संदेश का विश्लेषण नहीं।",
-  "Live B4 support is not implemented in the checked-in backend. No live result will be substituted with a demo.": "मौजूदा बैकएंड में लाइव B4 सुविधा नहीं बनी है। लाइव परिणाम की जगह डेमो नहीं दिखाया जाएगा।",
   "Download my action plan": "मेरी कार्य-योजना डाउनलोड करें", "Open in new tab": "नए टैब में खोलें", "Download HTML file": "HTML फ़ाइल डाउनलोड करें",
   "Use your browser's Print menu to print or Save as PDF. Review the report before sharing it.": "ब्राउज़र के प्रिंट विकल्प से छापें या PDF के रूप में सहेजें। साझा करने से पहले रिपोर्ट जाँचें।",
   "I agree to send a copy of this check, with identity numbers hidden, to the server to make a report. Cloud AI may process the remaining text.": "मैं पहचान संख्याएँ छिपाकर इस जाँच की प्रति रिपोर्ट बनाने के लिए सर्वर पर भेजने की सहमति देता/देती हूँ। शेष पाठ क्लाउड AI संसाधित कर सकता है।",

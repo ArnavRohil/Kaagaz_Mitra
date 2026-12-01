@@ -1,0 +1,17 @@
+{
+  "service": "nsp_scholarship",
+  "version": "0.1.0",
+  "rules": [
+    {
+      "rule_id": "rule_nsp_scholarship_pending",
+      "service": "nsp_scholarship",
+      "topic": "document_consistency",
+      "conditions": {},
+      "requirement": "Confirm National Scholarship Portal identity and bank-seeding requirements on the official portal.",
+      "source_urls": ["https://scholarships.gov.in/"],
+      "last_verified": "2025-01-15",
+      "verification_status": "UNVERIFIED",
+      "source_conflict": false
+    }
+  ]
+}

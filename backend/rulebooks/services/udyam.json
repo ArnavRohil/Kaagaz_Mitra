@@ -1,0 +1,17 @@
+{
+  "service": "udyam",
+  "version": "0.1.0",
+  "rules": [
+    {
+      "rule_id": "rule_udyam_pending",
+      "service": "udyam",
+      "topic": "document_consistency",
+      "conditions": {},
+      "requirement": "Confirm Udyam Registration Aadhaar and PAN matching requirements on the official MSME portal.",
+      "source_urls": ["https://udyamregistration.gov.in/"],
+      "last_verified": "2025-01-15",
+      "verification_status": "UNVERIFIED",
+      "source_conflict": false
+    }
+  ]
+}

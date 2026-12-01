@@ -1,0 +1,17 @@
+{
+  "service": "passport_reissue",
+  "version": "0.1.0",
+  "rules": [
+    {
+      "rule_id": "rule_passport_reissue_pending",
+      "service": "passport_reissue",
+      "topic": "document_consistency",
+      "conditions": {},
+      "requirement": "Confirm Passport Seva document consistency and supporting proof requirements at the official portal or Passport Seva Kendra.",
+      "source_urls": ["https://www.passportindia.gov.in/"],
+      "last_verified": "2025-01-15",
+      "verification_status": "UNVERIFIED",
+      "source_conflict": false
+    }
+  ]
+}
